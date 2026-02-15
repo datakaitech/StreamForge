@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: streamforge-postgres
+    environment:
+      POSTGRES_USER: streamforge
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: streamforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: streamforge-app
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://streamforge:password@postgres:5432/streamforge
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:

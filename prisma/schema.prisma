@@ -1,0 +1,49 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String          @id @default(uuid())
+  email         String          @unique
+  passwordHash  String
+  role          Role            @default(USER)
+  createdAt     DateTime        @default(now())
+  streamHistory StreamHistory[]
+  playlists     Playlist[]
+}
+
+model StreamHistory {
+  id        String   @id @default(uuid())
+  userId    String? // Optional because guest users might have history in local storage but we map it if logged in? Actually requirement says "Persist stream history". But for guests it's localStorage. So maybe this is only for logged in users.
+  // Wait, "Stores stream history" -> "Persist in localStorage (if guest)". "Persist playlist in DB (if logged in)".
+  // Schema needs optional userId for history? The prompt says "StreamHistory: id, userId, url, drmKeyId, createdAt".
+  // If only logged in users utilize DB history, userId should be required?
+  // But let's keep it optional just in case we want to support anonymous history sync later, or if the requirement implies storing guest history in DB (unlikely).
+  // "StreamHistory -> ... User ID (if logged in)". This implies we might store history for non-logged in? No, usually that's localStorage.
+  // I'll make userId optional but usually it will be linked.
+  url       String
+  drmKeyId  String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model Playlist {
+  id         String   @id @default(uuid())
+  userId     String // Playlist persist in DB (if logged in). So userId is required for DB playlists.
+  name       String
+  rawContent String // Storing the raw content or JSON structure. "Parse channels... Persist playlist in DB".
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
